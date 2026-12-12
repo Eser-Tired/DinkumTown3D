@@ -18,6 +18,7 @@ var jump_v := 0.0
 var jump_h := 0.0
 var on_ground := true
 var walk_phase := 0.0
+var _step_distance := 0.0
 ## 空中姿态权重 0..1：起跳/落地各留约 0.1 秒过渡，避免四肢瞬变
 var _air_pose := 0.0
 var _last_physics_pos := Vector3.ZERO
@@ -303,7 +304,9 @@ func _physics_process(dt: float) -> void:
 	# 室内地板作为非法存档位置的修正参考；正常贴地与过门槛由实体物理负责。
 	var gy: float = floor_y if indoor else terrain.height_at(global_position.x, global_position.z)
 	swim_depth = 0.0 if indoor else _water_depth(global_position.x, global_position.z)
-	swimming = swim_depth > SWIM_MIN and not _dry_support()
+	# 水深只说明脚下有湖。从码头跳船时，旧的短射线一旦够不到甲板，就会在
+	# 离水面还有一米时切到游泳并抹掉起跳速度。脚先触水，才接管竖直运动。
+	swimming = swim_depth > SWIM_MIN and global_position.y <= _water_level
 	diving = swimming and want_dive and breath > 0.0
 	# 老存档可能在地形以下；只修正陆地上的非法位置。
 	if not swimming and global_position.y < gy - 0.35:
@@ -428,8 +431,17 @@ func _physics_process(dt: float) -> void:
 	_update_combat(dt)
 	# 按碰撞之后的真实位移驱动步态，顶着墙按 W 时必须待机，不能原地跑。
 	var movement := global_position - motion_origin
-	var actual_speed := Vector2(movement.x, movement.z).length() / maxf(dt, 0.0001)
+	# 站在移动甲板上也会产生世界位移。步态和脚步声只认相对于脚下平台的路程，
+	# 两者都在同一物理帧结算，渲染刷新率和读档坐标跳变不会额外制造脚步。
+	if on_ground: movement -= get_platform_velocity() * dt
+	var stride := Vector2(movement.x, movement.z).length()
+	var actual_speed := stride / maxf(dt, 0.0001) if dir.length() > 0.01 else 0.0
 	rig.update_player(self, dt, actual_speed > 0.08, running, actual_speed)
+	if on_ground and actual_speed > 0.08:
+		_step_distance += stride
+		if _step_distance >= 1.9: # 沿用原来的 1.9 米脚步音效间隔。
+			_step_distance -= 1.9
+			GameBus.player_step.emit(actual_speed, global_position)
 
 
 func _update_camera(dt: float) -> void:
@@ -449,15 +461,6 @@ func _update_camera(dt: float) -> void:
 	# 收近立即执行，回拉平滑；否则插值的相机仍会短暂穿过门楣和墙面。
 	cam.position.z = safe if safe < cam.position.z else lerpf(cam.position.z, safe, 1.0 - exp(-8.0 * dt))
 	model.visible = cam.position.z > 0.65
-
-
-func _dry_support() -> bool:
-	if global_position.y < _water_level + 0.15:
-		return false
-	var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.12,
-		global_position - Vector3.UP * 0.38, 5)
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	return not hit.is_empty() and hit.normal.y > 0.6 and hit.position.y > _water_level + 0.15
 
 
 func _try_step(motion: Vector3) -> void:
@@ -498,6 +501,7 @@ func _push_props(dt: float) -> void:
 
 
 func restore_motion(pos: Vector3, saved_velocity := Vector3.ZERO) -> void:
+	_step_distance = 0.0
 	global_position = pos
 	velocity = saved_velocity
 	_last_physics_pos = pos

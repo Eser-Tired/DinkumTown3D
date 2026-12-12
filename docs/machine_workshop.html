@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>机械工坊与小镇经营 · DinkumTown3D</title>
+<script>
+let initial = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+try { initial = localStorage.getItem('dinkum-workshop-theme') || initial } catch {}
+document.documentElement.dataset.theme = initial
+</script>
+<style>
+html[data-theme="light"]{color-scheme:light;--paper:#f6f4ee;--text:#173633;--quiet:#536660;--line:#cbd4cd;--accent:#12645b;--soft:#e0ece5;--amber:#9c5022;--card:#fffdfa;--shadow:#14362e12}
+html[data-theme="dark"]{color-scheme:dark;--paper:#101c20;--text:#f1f1e6;--quiet:#acc0c1;--line:#344a50;--accent:#89d4c1;--soft:#1d3738;--amber:#f3b175;--card:#17292e;--shadow:#02080836}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--text);font:16px/1.75 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+main,header,footer{width:min(1176px,92%);margin:auto}
+header,nav,.links,.choices,.subhead,.brand{display:flex;align-items:center;gap:18px}
+header{height:76px;border-bottom:1px solid var(--line)}
+.brand{font-size:17px;font-weight:800;letter-spacing:.035em;gap:10px}
+.brand svg{width:36px;color:var(--accent)}
+nav{margin-left:auto;gap:28px;font-size:14px}
+a{color:var(--accent);text-underline-offset:4px}nav a{text-decoration:none;color:var(--quiet)}nav a:hover{text-decoration:underline}
+button{font:inherit;font-size:14px;font-weight:700;padding:8px 15px;min-height:42px;cursor:pointer;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text)}
+button[aria-pressed="true"],button:hover{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+figure,h1,h2,h3,p{margin:0}
+h1,h2,h3{line-height:1.3;text-wrap:balance}
+h1{font-size:clamp(38px,4vw,60px);letter-spacing:-.055em;margin:12px 0 18px}
+h2{font-size:clamp(28px,3vw,38px);letter-spacing:-.04em}
+h3{font-size:20px;margin-bottom:9px}
+.hero,.pair{display:grid;grid-template-columns: .82fr 1.18fr;gap:4%;align-items:center}
+.hero{padding:52px 0 48px}
+.hero p{font-size:17px;max-width:29em}
+.kicker,.num{font:700 13px/1.6 ui-monospace,Consolas,monospace;letter-spacing:.12em;color:var(--amber)}
+p,li{color:var(--quiet)}
+strong{color:var(--text)}
+img{width:100%;display:block;border-radius:12px;box-shadow:0 6px 20px var(--shadow)}
+figcaption,.note,footer{font-size:14px;color:var(--quiet)}
+figcaption{margin-top:9px}
+section{padding:44px 0;border-top:1px solid var(--line)}
+.subhead{align-items:baseline;margin-bottom:24px;gap:15px}
+.subhead .num{font-size:17px}
+.links{flex-wrap:wrap;margin-top:26px;gap:10px 20px;font-weight:700}
+.pair{grid-template-columns:1.3fr 1fr}
+.pair + .pair{margin-top:28px}
+ol{padding-inline-start:1.4em;margin:0 0 18px}
+li{padding-left:4px;margin-bottom:12px}
+li::marker{font-weight:700;color:var(--amber)}
+kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;background:var(--card);color:var(--text);font:700 15px/1.3 Consolas,monospace;padding:2px 7px}
+.choices{flex-wrap:wrap;gap:8px;margin:16px 0}
+.notice{background:var(--soft);border-radius:10px;padding:16px 20px}
+.lab{background:#15323a;color:#f4f1e4;border-radius:14px;padding:24px;display:grid;grid-template-columns: .84fr 1fr;align-items:center;gap:20px}
+.lab svg{margin:auto;width:min(100%,380px)}
+.lab p{color:#c3d9da}.lab button{background:transparent;color:#f4f1e4;border-color:#527277}
+.lab button:is(:hover,[aria-pressed="true"]){background:#ffcb86;border-color:#ffcb86;color:#1e3533}
+#metric{display:block;font-size:clamp(32px,4.5vw,54px);line-height:1.3;color:#ffcb86;font-weight:800;font-variant-numeric:tabular-nums}
+#result{min-height:5.25em;max-width:30em;margin-top:10px}
+.note{margin-top:12px}
+.rows{margin-top:18px}
+.row{display:grid;grid-template-columns:.45fr 1.15fr 1.75fr;gap:24px;padding:18px 0;border-top:1px solid var(--line)}
+.row h3{font-size:18px}
+.row p{font-size:15px}
+.row b{color:var(--accent)}
+.head{font-size:14px;color:var(--quiet);border:0;padding:0 0 10px}
+.mat{display:grid;grid-template-columns:1fr 1fr;gap:18px 24px}
+.mat p{font-size:15px}
+.path{display:flex;flex-wrap:wrap;margin:24px 0 0;align-items:center;gap:12px;color:var(--amber)}
+.path strong{font-size:16px;background:var(--soft);border-radius:6px;padding:8px 14px}
+details{padding:18px 0;border-top:1px solid var(--line)}summary{cursor:pointer;color:var(--accent);font-weight:700}details p{margin:10px 0;max-width:66em}footer{border-top:1px solid var(--line);padding:20px 0 46px}
+@media(max-width:860px){
+nav{display:none}header{justify-content:space-between}
+.hero,.pair,.lab{grid-template-columns:1fr;gap:20px}
+.hero{padding:30px 0}.hero p{max-width:100%}
+section{padding:30px 0}.pair .mat{order:2}.lab svg{max-height:290px}
+.lab{padding:14px 18px 22px}.choices button{font-size:13px;padding:8px 12px}
+.row{grid-template-columns:1fr;gap:6px}.head{display:none}
+.row h3{margin:0}.row p:first-of-type::before{content:"现状　";color:var(--amber);font-weight:700}
+.row p:last-of-type::before{content:"建议　";color:var(--accent);font-weight:700}
+}
+@media(max-width:530px){.mat{grid-template-columns:1fr}.brand{font-size:15px}.brand svg{width:28px}.choices{gap:6px}header{height:64px}.subhead{gap:8px}.hero h1{font-size:36px}.path{gap:6px}.path strong{font-size:14px;padding:5px 10px}}
+</style>
+</head>
+<body>
+<header>
+ <span class="brand"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="currentColor"/><path d="M7 25 17 12l9 13m-4-5 4-6 8 11M9 29h22" stroke="var(--paper)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="28" cy="9" r="3" fill="#e9ac69"/></svg>DinkumTown3D</span>
+ <nav><a href="#workshop">上手</a><a href="#test">实测</a><a href="#look">画面</a><a href="#town">经营</a></nav>
+ <button id="theme">切换主题</button>
+</header>
+<main>
+<div class="hero">
+ <div>
+  <div class="kicker">2026.12.12  /  GODOT 4.7.2</div>
+  <h1>拼一条船，<br>给小镇送货。</h1>
+  <p>你已经可以用木板、浮筒和风扇拼船，跳上甲板，开到湖中央。下一步建议让鱼、农产品和矿石都有买家，让玩家自己决定要造一条快船，还是一条能多装两箱货的船。</p>
+  <div class="links"><a href="#workshop">试试机械工坊 ↓</a><a href="#town">看六类玩法怎么衔接</a></div>
+ </div>
+ <figure><a href="shots/machine_boat.png"><img src="shots/machine_boat.png" alt="玩家站在用四个浮筒和一个风扇拼出的木船上，后方是码头"></a><figcaption>当前源码实机画面。拼装和乘船已实现，送货订单仍是设计建议。</figcaption></figure>
+</div>
+<section id="workshop">
+ <div class="subhead"><span class="num">01</span><h2>第一次开工</h2></div>
+ <div class="pair">
+  <figure><a href="shots/machine_workshop.png"><img src="shots/machine_workshop.png" alt="工坊的五乘五图纸和风扇船三维预览"></a><figcaption>点图片查看原图。工坊会暂停世界，拖动右侧模型可以检查背面。</figcaption></figure>
+  <div>
+   <ol>
+    <li><strong>先试车。</strong>从源码进入游戏，在空地按 <kbd>V</kbd> 或点「机械」。选四轮车，点「放置装置」。按 <kbd>X</kbd> 启停，触控端再进「机械」点「启动」或「停机」。</li>
+    <li><strong>再换船。</strong>走到码头尽头，在边沿前约一米面朝湖心，选「风扇船」并放置。先别开机，跑到边沿按 <kbd>Shift</kbd> + <kbd>W</kbd> + <kbd>空格</kbd> 跳上甲板，再启动。</li>
+    <li><strong>试试反装风扇。</strong>选「回旋筏」，选中「风扇」，连点右侧风扇两次。两个箭头都朝上时，重新放置看看它怎么走。</li>
+   </ol>
+   <p class="notice"><strong>首版限制</strong>　5 × 5 单层，最多 6 个驱动轮，每个世界同时放置一台。试验零件可回收，不扣库存、不能出售。方向由装配决定，尚无驾驶座或行驶中转向。</p>
+  </div>
+ </div>
+ <div class="pair">
+  <figure><a href="shots/machine_cart.png"><img loading="lazy" src="shots/machine_cart.png" alt="四个独立车轮支撑十字形木板车架"></a><figcaption>平地实测，四轮车起步后 4 秒前进约 12.5 米，末速约 3.28 米/秒。</figcaption></figure>
+  <div>
+   <h3>从空图纸开始拼</h3>
+   <p>木板、浮筒和风扇底座要共边相接。驱动轮箭头指向前进方向，垂直于箭头的轮轴至少一侧要接到车架。重复点同种动力件，每次转 90°。选「拆除」再点格子，或用鼠标右键直接拆。</p>
+   <p style="margin-top:14px">草稿和场上的装置分别存档。图纸断开或周围放不下时，原装置继续保留。点「收回」会留下草稿，方便翻车后重试。旧档首次进入时没有装置。</p>
+  </div>
+ </div>
+</section>
+<section id="test">
+ <div class="subhead"><span class="num">02</span><h2>换个方向，筏子就会打转</h2></div>
+ <div class="lab">
+  <svg viewBox="0 0 360 295" role="img" aria-label="装配俯视图，黄色箭头表示推力方向，青绿色位置下方是浮筒">
+   <defs>
+    <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="#9acbd5" opacity=".2"/></pattern>
+    <g id="deck"><rect x="-31" y="-31" width="62" height="62" rx="4" fill="#dba36c"/><path d="M-10-30V30M10-30V30" stroke="#925e43" stroke-width="2"/><path d="M-25-28V28M25-28V28" stroke="#684c3d" stroke-width="3"/></g>
+    <g id="tank"><rect x="-30" y="-31" width="60" height="62" rx="8" fill="#3a928a" stroke="#7dd6be"/><path d="M-30-18H30M-30 18H30" stroke="#1c4d53" stroke-width="5"/></g>
+    <g id="fan"><rect x="-30" y="-30" width="60" height="60" rx="4" fill="#366a90"/><circle r="21" stroke="#c1d4d4" stroke-width="2.8" fill="#162c32"/><path d="M0 0V-12H-9L0-24 9-12H0M0 0V15" transform="translate(0 4)" fill="#ffca74" stroke="#ffca74" stroke-width="4" stroke-linejoin="round"/></g>
+   </defs>
+   <rect width="360" height="295" fill="url(#grid)"/>
+   <text x="180" y="24" text-anchor="middle" font-size="13" fill="#b6dcda">前 方</text>
+   <g transform="translate(180 146)">
+    <use href="#tank" x="-66" y="-66"/><use href="#deck" y="-66"/><use href="#tank" x="66" y="-66"/>
+    <use href="#deck" x="-66"/><use href="#deck"/><use href="#deck" x="66"/>
+    <use href="#tank" x="-66" y="66"/><use href="#deck" y="66"/><use href="#tank" x="66" y="66"/>
+    <g id="powerDiagram"></g>
+   </g>
+   <text x="180" y="276" fill="#b6dcda" text-anchor="middle" font-size="13">俯视图　 /　 青色为浮筒　 /　 箭头为推力</text>
+  </svg>
+  <div>
+   <p>换装比较　·　启动后 4 秒</p>
+   <div id="testOptions" class="choices" role="group" aria-label="查看不同装配的实测结果">
+    <button aria-pressed="true">单风扇</button><button aria-pressed="false">双扇同向</button><button aria-pressed="false">双扇反向</button><button aria-pressed="false">加木箱</button>
+   </div>
+   <div aria-live="polite"><output id="metric"></output><p id="result"></p></div>
+  </div>
+ </div>
+ <p class="note">图中按四种实际装配切换测量结果。地图种子 20260921，物理每秒 60 步。木箱重 9 千克，由自检放到甲板上，当前没有抓取装船操作。航程取起点和终点的前向位移，转角取朝向变化。</p>
+</section>
+<section id="look">
+ <div class="subhead"><span class="num">03</span><h2>写实材质先看近处</h2></div>
+ <div class="pair">
+  <figure><a href="shots/shop_surface_baseline.png"><img loading="lazy" src="shots/shop_surface_baseline.png" alt="当前商店屋顶、墙面和门窗颜色对比明显，表面细节不足"></a><figcaption>当前商店外观。屋檐还遮住了一部分招牌，换贴图时也要检查遮挡。</figcaption></figure>
+  <div>
+   <h3>先确认玩家看到哪一层</h3>
+   <p>当前码头有 22 个原网格被替换模型遮住。商店和小屋的模型各有 14 个可见表面，都有颜色贴图，但没有启用法线贴图。只调程序化木纹，许多地方看不到变化。</p>
+   <p style="margin-top:14px">先在码头、农田、矿洞入口做近景样板。保留现有轮廓和碰撞，给可见网格分材质。先统一纹理的实际尺寸和反光强弱，再决定哪些模型值得重做。</p>
+  </div>
+ </div>
+ <div class="mat" style="margin-top:26px">
+  <div><h3>木材与金属</h3><p>统一码头、箱子和车板的木纹方向，让端面、钉孔和磨损边缘各有特征。屋顶用压纹和局部掉漆，保留裸铁与油漆的反光差异。</p></div>
+  <div><h3>泥土与作物</h3><p>田块目前用纯色区分干湿。增加犁沟、土团和低处积水。浇水后先让土色变深，随后让沟底出现小片高光。作物长大后仍要看得见田垄。</p></div>
+  <div><h3>岩石与矿脉</h3><p>岩面按真实尺度做三向投射，远处看层理，近处看裂隙。铁矿靠矿脉形状和锈色辨认，阴天也能找到可采点。</p></div>
+  <div><h3>水面与船迹</h3><p>先打散水面的平行亮带，叠加两组不同尺度的波纹。平视增强环境反射，俯视保留浅水湖底。按浮筒浸水点生成尾迹，继续共用地形水位。</p></div>
+ </div>
+ <p class="notice" style="margin-top:24px"><strong>验收建议</strong>　同一地图、机位和时间分别拍晴天、雨后与黄昏。近景检查纹理方向和重复感，远景检查闪烁。桌面和安卓分开测帧时间与显存，安卓先用低成本环境反射，桌面再试动态倒影。</p>
+</section>
+<section id="town">
+ <div class="subhead"><span class="num">04</span><h2>让六种玩法互相有用</h2></div>
+ <p>现有商店只认木材、石头、纤维、铁矿石和食物。小麦、南瓜、番茄收获后都记为食物。建议先保留每件产物的身份，让同一袋小麦可以卖、磨粉或喂鸡，再扩充鱼种和牲畜。</p>
+ <div class="path" aria-label="建议的经营循环"><strong>种小麦</strong> → <strong>喂鸡产蛋</strong> → <strong>交早餐订单</strong> → <strong>买矿料造泵</strong> → <strong>灌溉更多田地</strong></div>
+ <div class="rows">
+  <div class="row head"><span>玩法</span><span>当前源码</span><span>建议先做的一件事</span></div>
+  <div class="row"><h3>耕作</h3><p>12 块固定田，4 种作物。支持锄地、播种、浇水、收获、雨水和季节生长倍率。</p><p><b>分作物入库。</b> 小麦能留种和做饲料，番茄可多次采摘，南瓜适合整批发货。让种植选择影响收入和明天的安排。</p></div>
+  <div class="row"><h3>钓鱼</h3><p>有湖、河、码头、游泳和潜水，还没有垂钓流程。</p><p><b>让玩家第一次出船就有收获。</b> 先做抛竿、咬钩、控线、收鱼。岸边能钓常见鱼，深水鱼按时段出现。鱼获可出售或交给餐馆。</p></div>
+  <div class="row"><h3>打猎</h3><p>鹿、雄鹿和狐狸会游走、逃跑与反击，现有产出为食物和纤维。</p><p><b>让野外探索值得安排。</b> 用足迹和活动时间引导寻找动物。肉能烹饪，皮革用于背包与鞍具，保留非狩猎的购买途径。</p></div>
+  <div class="row"><h3>挖矿</h3><p>地图有矿洞外观和可采铁矿。固定种子下有 9 个铁矿点，尚无分层矿井和冶炼。</p><p><b>先做一层小矿井。</b> 采矿石、送回炉子、炼铁锭，做轮轴和水泵。把深处的矿装车带回，承重和路况就有了意义。</p></div>
+  <div class="row"><h3>交易</h3><p>一位店主、三位村民，柜台可按 1 或 10 个交易，店铺按日补货。</p><p><b>增加两种销售方式。</b> 柜台随时卖，村民订单限时且溢价。先拿小麦、鱼和蛋试价，让加工、自己用和直接卖都有合理收益。</p></div>
+  <div class="row"><h3>养殖</h3><p>现有动物来自野外，还没有圈舍、投喂或产物收集。</p><p><b>先养鸡。</b> 建鸡舍，用小麦投喂，隔日捡蛋。鸡粪堆肥还田。先验证漏喂、睡觉跨日和读档不会重复产蛋，再引入奶牛。</p></div>
+ </div>
+</section>
+<section>
+ <div class="subhead"><span class="num">05</span><h2>建议的开发顺序</h2></div>
+ <ol>
+  <li><strong>先做好码头和第一笔订单。</strong> 给背包和商店加独立物品编号，把旧档的通用食物原样保留。同期做码头木材、水面和耕地样板。验收时要能从种下小麦走到出售、买种、存档和第二天再开工。</li>
+  <li><strong>再让装置解决运输问题。</strong> 深水钓鱼、货箱装卸和送货订单一起试，补左右分组开关与转向。可以让玩家选择轻装快跑或重载少跑一趟。货箱不能在收回装置时被复制或吞掉。</li>
+  <li><strong>接通矿井、养殖和加工。</strong> 铁锭做泵，机械带动灌溉，鸡舍消耗谷物，野外产物进入订单。生存模式再引入真实材料成本，创造模式的试验零件始终不能换钱。</li>
+  <li><strong>最后扩大拼装自由度。</strong> 从单层扩到三维吸附，加入可自由定位的转轴、连杆和独立开关。用一台能抽水的曲柄泵验证连续运动，再试多台装置并行。保存连接点与方向，测试跨日、离场和读档。</li>
+ </ol>
+ <p class="notice"><strong>技术选择</strong>　保留 Godot 4.7.2。当前物理验证已覆盖驱动、偏心施力、载重、浮力、碰撞和存档恢复。扩容前，应在同一场景对比 1、4、8 台装置，记录关节漂移、物理帧耗时和目标安卓机发热。若简化碰撞、让远处装置休眠后仍超预算，再用同一份测试评估升级或迁移。</p>
+</section>
+<details>
+ <summary>查看本轮验证范围与实现依据</summary>
+ <p>机械专项含布局断言共 10,606 项，失败 0。战斗 102、水域 38、物理 23、动作 58、室内 198、界面 1,685、村民与交易 711、生存模式 145、材质 8,265、植被 183 项均零失败。端到端存读档通过，8 种触控布局均无错误。交付检查覆盖 119 个场景、19 张独立贴图与 155 个贴图表面，依赖审计通过。</p>
+ <p>截图来自 Windows 的 Forward+，另在桌面使用 Mobile 渲染器预览。部分测试退出时仍有 ObjectDB 清理警告。没有执行安卓真机安装或性能测试，没有重打安装包。画面与经营的后续建议尚未开发。</p>
+ <p>查看 <a href="../tools/machine_check.gd">机械自检</a>、<a href="../scripts/machine.gd">装置逻辑</a>、<a href="../scripts/machine_plan.gd">图纸校验</a> 和 Godot 官方的 <a href="https://docs.godotengine.org/en/stable/classes/class_rigidbody3d.html">RigidBody3D</a>、<a href="https://docs.godotengine.org/en/stable/classes/class_hingejoint3d.html">HingeJoint3D</a> 说明。</p>
+</details>
+</main>
+<footer>DinkumTown3D　/　机械工坊原型与开发建议　·　仅当前源码包含工坊</footer>
+<script>
+const root = document.documentElement
+const theme = document.querySelector('#theme')
+function labelTheme(){
+  theme.textContent = root.dataset.theme === 'dark' ? '浅色模式' : '深色模式'
+}
+theme.onclick = () => {
+  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'
+  try { localStorage.setItem('dinkum-workshop-theme',root.dataset.theme) } catch {}
+  labelTheme()
+}
+labelTheme()
+const tail = '<use href="#fan" y="66"/>'
+const left = '<use href="#fan" x="-66"/>'
+const tests = [
+  [tail,'前进 3.33 米','船尾的风扇对准中线，推力从后往前。四个浮筒托住船身，开动后船头略微下沉。'],
+  [left + '<use href="#fan" x="66"/>','前进 5.63 米','两侧风扇都朝前，推力相加，左右转向的作用互相抵消。船速更快，水的阻力也更大。'],
+  [left + '<use href="#fan" transform="translate(66 0) rotate(180)"/>','原地转约 176°','两股推力大小相等、方向相反，左右相隔 1.8 米。筏子几乎没有平移，两个风扇却都在让它向同一边转。'],
+  [tail + '<rect x="-27" y="-27" width="54" height="54" fill="#915028" stroke="#ffcb86" stroke-width="4"/><path d="M-23-23 23 23M-23 23 23-23" stroke="#ffcb86" stroke-width="6"/>','前进 2.42 米','同一条单风扇船，甲板中央多了一个木箱。静止时船身比空载低约 10.6 厘米，4 秒航程缩短约 27%。']
+]
+const buttons = [...document.querySelectorAll('#testOptions button')]
+function selectTest(index){
+  buttons.forEach((button,i) => button.setAttribute('aria-pressed',String(i === index)))
+  const [diagram,metric,copy] = tests[index]
+  document.getElementById('powerDiagram').innerHTML = diagram
+  document.getElementById('metric').textContent = metric
+  document.getElementById('result').textContent = copy
+}
+buttons.forEach((button,i) => button.onclick = () => selectTest(i))
+selectTest(0)
+</script>
+</body>
+</html>

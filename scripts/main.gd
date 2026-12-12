@@ -22,6 +22,8 @@ const InteriorS := preload("res://scripts/interior.gd")
 const SleepS := preload("res://scripts/sleep_panel.gd")
 const CollisionS := preload("res://scripts/world_collision.gd")
 const PhysicsPropS := preload("res://scripts/physics_prop.gd")
+const MachineS := preload("res://scripts/machine.gd")
+const WorkshopS := preload("res://scripts/machine_workshop.gd")
 const NPCS := preload("res://scripts/town_npc.gd")
 const TradeS := preload("res://scripts/trade_panel.gd")
 const SurvivalS := preload("res://scripts/survival.gd")
@@ -126,13 +128,13 @@ var hotbar_sel := 0
 var next_res_id := 0
 var harvested_ids: Array = []    # 已被采集的资源稳定 id
 var built_items: Array = []      # {kind, x, z, rot}
-var step_dist := 0.0
-var last_pos := Vector3.ZERO
 var rain_particles: GPUParticles3D = null
 
 ## 可狩猎动物列表（重新生成时会整体清空重填）
 var critters: Array = []
 var physics_props: Array = []
+var machine: MachineS
+var workshop: WorkshopS
 const MAX_PHYSICS_PROPS := 24
 
 
@@ -246,6 +248,14 @@ func _ready() -> void:
 	survival.name = "Survival"
 	add_child(survival)
 	player.survival_ref = survival
+	machine = MachineS.new()
+	machine.name = "Machine"
+	machine.world = self
+	add_child(machine)
+	workshop = WorkshopS.new()
+	workshop.machine = machine
+	workshop.name = "Workshop"
+	add_child(workshop)
 	_consume_pending_load()
 	_check_auto_shot()
 
@@ -1018,6 +1028,9 @@ func _notification(what: int) -> void:
 ## Esc / 返回键的统一处理：从最内层往外一层层退。
 ## 顺序：暂停菜单子面板 → 暂停菜单 → 背包 → 建造模式 → 都没了才开暂停菜单。
 func _back_requested() -> void:
+	if workshop != null and workshop.visible:
+		workshop.close()
+		return
 	if survival != null and survival.ended:
 		return_to_menu()
 		return
@@ -1072,6 +1085,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_E: _do_action("harvest")
 			KEY_B: _do_action("build")
+			KEY_V: _do_action("workshop")
+			KEY_X: _do_action("motor")
 			KEY_I: _do_action("bag")
 			KEY_TAB: _do_action("bag")
 			# 数字键在建造模式下等价于直接放建筑，否则切武器。这样一套键位
@@ -1105,10 +1120,22 @@ func _unhandled_input(event: InputEvent) -> void:
 ## 所有游戏动作的唯一入口：键盘与触控按钮共用
 func _do_action(a: String) -> void:
 	if survival != null and not survival.playable(): return
+	if workshop != null and workshop.visible:
+		if a in ["esc", "workshop"]: workshop.close()
+		return
 	if trade_panel != null and trade_panel.is_open():
 		if a in ["esc", "pause", "interact"]: trade_panel.close()
 		return
 	match a:
+		"workshop":
+			if GameBus.ui_blocking: return
+			if build_mode:
+				_set_build_mode(false)
+				_restore_hotbar_after_build()
+				_refresh_preview()
+			workshop.open()
+		"motor":
+			if not GameBus.ui_blocking: machine.toggle()
 		"harvest":
 			_harvest()
 		"bag":
@@ -1863,17 +1890,6 @@ func _process(dt: float) -> void:
 			for mi in _all_meshes(preview):
 				mi.transparency = 0.45 if ok else 0.8
 
-	# —— 脚步事件（音效模块消费）——
-	var ppos := player.global_position
-	var moved := ppos.distance_to(last_pos)
-	last_pos = ppos
-	if moved > 0.0005:
-		step_dist += moved
-		if step_dist >= 1.9:
-			step_dist = 0.0
-			# 角色按固定物理帧移动，渲染帧的 moved/dt 会随刷新率抖动；用真实速度驱动音高。
-			GameBus.player_step.emit(Vector2(player.velocity.x, player.velocity.z).length(), ppos)
-
 	_update_water_hud()
 
 	hud_timer -= dt
@@ -1926,7 +1942,10 @@ func _build_menu_text() -> String:
 		# 【触控模式为什么留空】桌面这行是「[B] 建造模式」的操作提示，
 		# 但触控模式已经有左侧「建造」按钮，再显示一行纯文字只会盖在摇杆上
 		# （HUD 顶部区在竖屏下正好压到摇杆命中圆）。
-		return _hint("[B] 建造模式", "")
+		var power := ""
+		if machine != null and machine.body != null:
+			power = "  [X] 停机" if machine.powered else "  [X] 启动"
+		return _hint("[B] 建造  [V] 机械工坊" + power, "")
 	var s := _hint("建造（1-4 选择）\n", "建造（点按钮选择）\n")
 	for i in BUILD_ITEMS.size():
 		var it: Dictionary = BUILD_ITEMS[i]
@@ -2080,6 +2099,7 @@ func serialize() -> Dictionary:
 		# 读档后从 home 重新游走即可。索引与 _spawn_critters 的生成顺序一一对应。
 		"critters": _serialize_critters(),
 		"physics_props": _serialize_props(),
+		"machine": machine.serialize(),
 	}
 
 
@@ -2155,10 +2175,11 @@ func deserialize(d: Dictionary) -> void:
 		var pa: Array = p
 		player.restore_motion(Vector3(float(pa[0]), float(pa[1]), float(pa[2])),
 			PhysicsPropS._read_vec(d.get("player_velocity", [])))
-		last_pos = player.global_position
 	player.yaw = float(d.get("yaw", 0.0))
 	player.pitch = float(d.get("pitch", -0.35))
 	_restore_props(d.get("physics_props", null))
+	# 同场景读取旧槽时也要清除上一槽的装置，不能依赖新模块字段一定存在。
+	machine.restore(d.get("machine"))
 
 	# 回放已采集：世界是按固定随机种子重建的，按稳定 id 移除即可
 	var hv: Variant = d.get("harvested", [])

@@ -62,6 +62,7 @@ var _btn_nodes: Array = []      ## 与 _btn_rects 一一对应的按钮引用，
 var _hold_btns: Array = []      ## 按住型按钮，release_all 时要复位
 ## 只在特定模式出现的键：平时隐藏，隐藏时也不能吃掉点击
 var _rotate_btn: Button
+var _machine_btn: Button
 var _dive_btn: Button
 var _last_build_mode := false   ## 上一帧的建造模式，用于 diff 出变化再动 UI
 var _last_swim := false
@@ -193,6 +194,8 @@ func _rebuild() -> void:
 	_make_sys_button("存", "save", W - 108.0 * k, sys_y1, 84.0 * k, 52.0 * k)
 	# 建造模式专用：旋转。与「存」同一行，不额外占垂直空间。
 	_rotate_btn = _btn_at("旋转", "rotate", W - 216.0 * k, sys_y1, 100.0 * k, 52.0 * k, 19)
+	# 常规状态同一格打开工坊，建造时仍是原来的旋转，给摇杆与镜头留出空白。
+	_machine_btn = _btn_at("机械", "workshop", W - 216.0 * k, sys_y1, 100.0 * k, 52.0 * k, 19)
 
 	# —— 右侧动作区：跳 / 使用 / 农事 ——
 	# 「使用」是最大最靠拇指的主键；跳在它上方；农事在它左侧。
@@ -218,6 +221,8 @@ func _rebuild() -> void:
 func _sync_mode_buttons() -> void:
 	if is_instance_valid(_rotate_btn):
 		_rotate_btn.visible = GameBus.build_mode
+	if is_instance_valid(_machine_btn):
+		_machine_btn.visible = not GameBus.build_mode
 	if is_instance_valid(_dive_btn):
 		_dive_btn.visible = GameBus.player_swimming
 

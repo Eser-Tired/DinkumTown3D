@@ -179,6 +179,10 @@ func _ready() -> void:
 	# 10) 模式键：默认隐藏，开建造 / 入水才出现，且出现后仍不压住别的按钮
 	var rot := _find_btn_by_text(tc, "旋转")
 	var dive := _find_btn_by_text(tc, "潜")
+	var workshop := _find_btn_by_text(tc, "机械")
+	if workshop == null or not workshop.visible:
+		print("FAIL 工坊按钮不可见")
+		bad += 1
 	if rot == null or dive == null:
 		print("FAIL missing mode buttons rot=%s dive=%s" % [rot != null, dive != null])
 		bad += 1
@@ -193,6 +197,9 @@ func _ready() -> void:
 		GameBus.build_mode = true
 		GameBus.player_swimming = true
 		tc._sync_mode_buttons()
+		if workshop != null and workshop.visible:
+			print("FAIL 机械按钮未给旋转按钮让位")
+			bad += 1
 		if not rot.visible or not dive.visible:
 			print("FAIL mode buttons not shown rot=%s dive=%s" % [rot.visible, dive.visible])
 			bad += 1
